@@ -44,13 +44,15 @@ def train_model(params: dict, train_df: pd.DataFrame, valid_df: pd.DataFrame):
     Xt_train = preprocessor.fit_transform(X_train)
     Xt_valid = preprocessor.transform(X_valid)
 
-    model = LGBMClassifier(**params["model"]["params"])
+    # metric="auc" remplace la logloss par défaut : l'early stopping ne suit que l'AUC.
+    # (avec scale_pos_weight, la logloss se dégrade dès les premiers arbres alors que
+    # le classement s'améliore encore : l'entraînement s'arrêtait à tort au 2e arbre)
+    model = LGBMClassifier(**{"metric": "auc", **params["model"]["params"]})
     model.fit(
         Xt_train,
         y_train,
         eval_X=Xt_valid,
         eval_y=y_valid,
-        eval_metric="auc",
         callbacks=[
             lgb.early_stopping(params["model"]["early_stopping_rounds"], verbose=False),
             lgb.log_evaluation(0),

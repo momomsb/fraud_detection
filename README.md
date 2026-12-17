@@ -70,12 +70,13 @@ pip install -e .
 
 ### 1. Récupérer les données
 
-Il faut un token Kaggle dans `%USERPROFILE%\.kaggle\kaggle.json` (Kaggle > Settings > API > Create New Token).
+Il faut s'authentifier auprès de Kaggle une fois : `kaggle auth login` (connexion dans le navigateur), ou un token
+généré sur https://www.kaggle.com/settings/api et placé dans la variable `KAGGLE_API_TOKEN`.
 
 ```powershell
 python -m fraud_detection.data.download   # télécharge data/raw/Base.csv
 dvc add data/raw/Base.csv                 # versionne les données (crée Base.csv.dvc)
-git add data/raw/Base.csv.dvc data/raw/.gitignore
+git add data/raw/Base.csv.dvc
 ```
 
 Pour tester la chaîne en quelques secondes sans Kaggle, on peut générer des données synthétiques au même format :
@@ -204,20 +205,23 @@ git push -u origin feature/ma-fonctionnalite
 ## Mise en place sur GitHub
 
 1. **Protection des branches** (Settings > Branches > Add rule) pour `main` et `develop` : imposer une pull request
-   avant fusion, et le succès des jobs `test`, `pipeline` et `docker` de la CI. Choisir `develop` comme branche
-   par défaut (Settings > General), pour que les pull requests la visent automatiquement.
+   avant fusion, et le succès des jobs `test`, `pipeline` et `docker` de la CI. `main` reste la branche par défaut :
+   à l'ouverture d'une pull request de fonctionnalité, choisir `develop` comme branche de base.
 2. **CI** (`.github/workflows/ci.yml`) : à chaque push et à chaque pull request, la CI lance le lint et les tests,
    exécute le pipeline DVC complet sur des données synthétiques, construit l'image Docker et teste l'API.
-3. **Remote DVC** : GitHub ne stocke pas des fichiers de cette taille. Le plus simple est [DagsHub](https://dagshub.com),
-   gratuit, qui se connecte au dépôt GitHub et fournit à la fois un remote DVC et un serveur MLflow :
+3. **Remote DVC** : GitHub ne stocke pas des fichiers de cette taille. Les données et les modèles vont dans un
+   stockage compatible S3, ici un bucket privé [Backblaze B2](https://www.backblaze.com/cloud-storage) (10 Go gratuits).
+   Les mêmes commandes marchent avec Cloudflare R2, MinIO ou AWS S3 : seul l'endpoint change.
    ```powershell
-   dvc remote add -d origin https://dagshub.com/<utilisateur>/<depot>.dvc
-   dvc remote modify origin --local auth basic
-   dvc remote modify origin --local user <utilisateur>
-   dvc remote modify origin --local password <token>
+   dvc remote add -d storage s3://<bucket>/dvc
+   dvc remote modify storage endpointurl https://s3.<region>.backblazeb2.com
+   dvc remote modify storage region <region>
+   # clés : --local les écrit dans .dvc/config.local, jamais commité
+   dvc remote modify --local storage access_key_id <keyID>
+   dvc remote modify --local storage secret_access_key <applicationKey>
    dvc push
    ```
-4. **CD** (`.github/workflows/release.yml`) : ajoutez les secrets `DVC_REMOTE_USER` et `DVC_REMOTE_PASSWORD`,
+4. **CD** (`.github/workflows/release.yml`) : ajoutez les secrets `DVC_ACCESS_KEY_ID` et `DVC_SECRET_ACCESS_KEY`,
    puis créez un tag (`git tag v0.2.0 && git push origin v0.2.0`). Le workflow récupère le vrai modèle avec `dvc pull` et
    publie l'image sur `ghcr.io/<utilisateur>/<depot>`.
 

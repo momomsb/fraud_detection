@@ -1,7 +1,8 @@
 """Téléchargement de Base.csv (BAF, NeurIPS 2022) depuis Kaggle.
 
-Prérequis : un token Kaggle dans ~/.kaggle/kaggle.json
-(Kaggle > Settings > API > Create New Token).
+Prérequis : être authentifié auprès de Kaggle, au choix :
+    kaggle auth login                      (connexion dans le navigateur)
+    $env:KAGGLE_API_TOKEN = "<token>"      (token de https://www.kaggle.com/settings/api)
 
 Usage :
     python -m fraud_detection.data.download
