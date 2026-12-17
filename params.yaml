@@ -1,0 +1,65 @@
+# Paramètres du pipeline (suivis par DVC : toute modification relance les étapes concernées)
+
+data:
+  raw_path: data/raw/Base.csv
+  processed_dir: data/processed
+  target: fraud_bool
+  time_col: month
+
+# Découpage temporel : on entraîne sur le passé, on évalue sur le futur
+# (le dataset couvre 8 mois, numérotés 0 à 7).
+split:
+  train_months: [0, 1, 2, 3, 4]
+  valid_months: [5]   # early stopping + choix du seuil de décision
+  test_months: [6, 7] # simule la "production" (données jamais vues)
+
+features:
+  categorical:
+    - payment_type
+    - employment_status
+    - housing_status
+    - source
+    - device_os
+  # Dans BAF, une valeur négative (souvent -1) signifie "valeur manquante"
+  missing_as_negative:
+    - prev_address_months_count
+    - current_address_months_count
+    - bank_months_count
+    - session_length_in_minutes
+    - device_distinct_emails_8w
+    - intended_balcon_amount
+  # Colonne constante dans Base.csv : aucune information
+  drop:
+    - device_fraud_count
+
+model:
+  early_stopping_rounds: 50
+  params:
+    n_estimators: 2000
+    learning_rate: 0.05
+    num_leaves: 31
+    min_child_samples: 200
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    scale_pos_weight: 10   # ~1 % de fraude : on surpondère la classe positive
+    random_state: 42
+    n_jobs: -1
+    verbose: -1
+
+evaluation:
+  # Métrique de référence du papier BAF : taux de détection (TPR) à 5 % de faux positifs
+  target_fpr: 0.05
+  fairness:
+    attribute: customer_age
+    threshold: 50   # groupe protégé : clients de 50 ans et plus
+
+monitoring:
+  psi_bins: 10
+  psi_warning: 0.1
+  psi_alert: 0.25
+
+mlflow:
+  experiment_name: baf-account-opening-fraud
+  registered_model_name: baf-fraud-lgbm
