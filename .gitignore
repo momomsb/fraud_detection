@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Données et modèles : versionnés par DVC, pas par git
+/data/raw/*
+!/data/raw/.gitkeep
+!/data/raw/*.dvc
+!/data/raw/.gitignore
+/data/processed/
+/models/*
+!/models/.gitkeep
+!/models/.gitignore
+
+# MLflow (local)
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Logs de prédiction de l'API
+logs/
+
+# Rapports volumineux (les métriques JSON restent suivies)
+reports/drift_report.html
+
+# Secrets
+.env
+kaggle.json

@@ -1,0 +1,7 @@
+# Entraînement, suivi d'expériences et pipeline
+-r requirements-api.txt
+pyarrow>=15.0
+mlflow>=2.16
+matplotlib>=3.8
+dvc>=3.50
+kaggle>=1.6
