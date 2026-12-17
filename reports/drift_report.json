@@ -120,10 +120,10 @@
     }
   },
   "prediction": {
-    "psi": 0.00881,
+    "psi": 0.00563,
     "status": "ok",
-    "mean_score_reference": 0.02012356428965765,
-    "mean_score_current": 0.020053413890349904
+    "mean_score_reference": 0.06040057447624705,
+    "mean_score_current": 0.05773750906910851
   },
   "summary": {
     "n_alert": 6,
