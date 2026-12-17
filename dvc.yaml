@@ -1,0 +1,84 @@
+# Pipeline reproductible : `dvc repro` ne relance que les étapes dont les
+# dépendances (données, code, paramètres) ont changé.
+stages:
+  validate:
+    cmd: python -m fraud_detection.data.validate
+    deps:
+      - data/raw/Base.csv
+      - src/fraud_detection/data/validate.py
+      - src/fraud_detection/schema.py
+    outs:
+      - reports/data_validation.json:
+          cache: false
+
+  split:
+    cmd: python -m fraud_detection.data.split
+    deps:
+      - data/raw/Base.csv
+      - reports/data_validation.json
+      - src/fraud_detection/data/split.py
+    params:
+      - data
+      - split
+    outs:
+      - data/processed
+
+  train:
+    cmd: python -m fraud_detection.train
+    deps:
+      - data/processed/train.parquet
+      - data/processed/valid.parquet
+      - src/fraud_detection/train.py
+      - src/fraud_detection/features.py
+      - src/fraud_detection/metrics.py
+    params:
+      - features
+      - model
+      - evaluation.target_fpr
+      - mlflow
+    outs:
+      - models/model.joblib
+      - models/metadata.json
+      - reports/feature_importance.csv:
+          cache: false
+    metrics:
+      - reports/train_metrics.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m fraud_detection.evaluate
+    deps:
+      - data/processed/test.parquet
+      - models/model.joblib
+      - models/metadata.json
+      - src/fraud_detection/evaluate.py
+      - src/fraud_detection/metrics.py
+    params:
+      - evaluation
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    plots:
+      - reports/plots/roc.csv:
+          x: fpr
+          y: tpr
+          cache: false
+      - reports/plots/pr.csv:
+          x: recall
+          y: precision
+          cache: false
+
+  drift:
+    cmd: python -m fraud_detection.monitoring.drift
+    deps:
+      - data/processed/train.parquet
+      - data/processed/test.parquet
+      - models/model.joblib
+      - src/fraud_detection/monitoring/drift.py
+    params:
+      - monitoring
+    outs:
+      - reports/drift_report.json:
+          cache: false
+      - reports/drift_report.html:
+          cache: false
