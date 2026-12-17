@@ -1,9 +1,10 @@
 # Déploiement continu : à chaque tag vX.Y.Z, récupère le VRAI modèle depuis le
 # remote DVC et publie l'image de l'API sur GitHub Container Registry (ghcr.io).
 #
-# Secrets à créer (Settings > Secrets and variables > Actions) :
-#   DVC_REMOTE_USER, DVC_REMOTE_PASSWORD : identifiants du remote DVC
-#   (ex. DagsHub : votre nom d'utilisateur + un token d'accès)
+# Le remote DVC est un stockage compatible S3 (Backblaze B2, Cloudflare R2, AWS S3...) :
+# son URL et son endpoint sont dans .dvc/config, les clés dans les secrets GitHub
+# (Settings > Secrets and variables > Actions) :
+#   DVC_ACCESS_KEY_ID, DVC_SECRET_ACCESS_KEY
 name: Release
 
 on:
@@ -25,13 +26,11 @@ jobs:
           python-version: "3.12"
       - name: Récupérer le modèle versionné par DVC
         env:
-          DVC_USER: ${{ secrets.DVC_REMOTE_USER }}
-          DVC_PASSWORD: ${{ secrets.DVC_REMOTE_PASSWORD }}
+          # variables lues directement par DVC (s3fs / boto)
+          AWS_ACCESS_KEY_ID: ${{ secrets.DVC_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DVC_SECRET_ACCESS_KEY }}
         run: |
-          pip install "dvc[http]"
-          dvc remote modify origin --local auth basic
-          dvc remote modify origin --local user "$DVC_USER"
-          dvc remote modify origin --local password "$DVC_PASSWORD"
+          pip install "dvc[s3]"
           dvc pull models/model.joblib models/metadata.json
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
