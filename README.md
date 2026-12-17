@@ -153,15 +153,59 @@ pytest -q
 ruff check src api tests
 ```
 
+## Stratégie de branches (Git Flow)
+
+```mermaid
+gitGraph
+    commit id: "socle du projet"
+    branch develop
+    checkout develop
+    branch feature/data
+    commit id: "données"
+    checkout develop
+    merge feature/data
+    branch feature/model
+    commit id: "modèle"
+    checkout develop
+    merge feature/model
+    branch release/0.1.0
+    commit id: "version 0.1.0"
+    checkout main
+    merge release/0.1.0 tag: "v0.1.0"
+    checkout develop
+    merge release/0.1.0
+```
+
+| Branche | Rôle | Créée depuis | Fusionnée dans |
+|---|---|---|---|
+| `main` | code en production : chaque commit correspond à une version taguée (`vX.Y.Z`) | | |
+| `develop` | intégration : toutes les fonctionnalités terminées s'y retrouvent | `main` | `release/*` |
+| `feature/<nom>` | une fonctionnalité (ex. `feature/api`, `feature/drift-monitoring`) | `develop` | `develop` |
+| `release/<version>` | préparation d'une version : derniers correctifs, numéro de version | `develop` | `main` et `develop` |
+| `hotfix/<nom>` | correctif urgent en production | `main` | `main` et `develop` |
+| `experiment/<nom>` | essai de modélisation (hyperparamètres, autre algorithme), suivi par MLflow et DVC | `develop` | `develop` si l'essai est concluant |
+
+Règles :
+- on ne pousse jamais directement sur `main` ni sur `develop` : tout passe par une pull request, et la CI doit être verte avant la fusion ;
+- les fusions se font sans fast-forward (`--no-ff`), pour que chaque fonctionnalité reste visible dans l'historique ;
+- les messages de commit suivent les [Conventional Commits](https://www.conventionalcommits.org/fr/) : `feat:`, `fix:`, `test:`, `ci:`, `docs:`, `chore:`.
+
+Travail quotidien sur une fonctionnalité :
+
+```powershell
+git switch develop
+git pull
+git switch -c feature/ma-fonctionnalite
+# ... modifications, commits ...
+git push -u origin feature/ma-fonctionnalite
+# puis ouvrir une pull request vers develop sur GitHub
+```
+
 ## Mise en place sur GitHub
 
-1. Créer un dépôt vide sur GitHub, puis :
-   ```powershell
-   git remote add origin https://github.com/<utilisateur>/<depot>.git
-   git add .
-   git commit -m "Initialisation du projet MLOps"
-   git push -u origin main
-   ```
+1. **Protection des branches** (Settings > Branches > Add rule) pour `main` et `develop` : imposer une pull request
+   avant fusion, et le succès des jobs `test`, `pipeline` et `docker` de la CI. Choisir `develop` comme branche
+   par défaut (Settings > General), pour que les pull requests la visent automatiquement.
 2. **CI** (`.github/workflows/ci.yml`) : à chaque push et à chaque pull request, la CI lance le lint et les tests,
    exécute le pipeline DVC complet sur des données synthétiques, construit l'image Docker et teste l'API.
 3. **Remote DVC** : GitHub ne stocke pas des fichiers de cette taille. Le plus simple est [DagsHub](https://dagshub.com),
@@ -174,7 +218,7 @@ ruff check src api tests
    dvc push
    ```
 4. **CD** (`.github/workflows/release.yml`) : ajoutez les secrets `DVC_REMOTE_USER` et `DVC_REMOTE_PASSWORD`,
-   puis créez un tag (`git tag v1.0.0 && git push --tags`). Le workflow récupère le vrai modèle avec `dvc pull` et
+   puis créez un tag (`git tag v0.2.0 && git push origin v0.2.0`). Le workflow récupère le vrai modèle avec `dvc pull` et
    publie l'image sur `ghcr.io/<utilisateur>/<depot>`.
 
 ## Structure
