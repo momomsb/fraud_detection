@@ -76,7 +76,7 @@ généré sur https://www.kaggle.com/settings/api et placé dans la variable `KA
 ```powershell
 python -m fraud_detection.data.download   # télécharge data/raw/Base.csv
 dvc add data/raw/Base.csv                 # versionne les données (crée Base.csv.dvc)
-git add data/raw/Base.csv.dvc data/raw/.gitignore
+git add data/raw/Base.csv.dvc
 ```
 
 Pour tester la chaîne en quelques secondes sans Kaggle, on peut générer des données synthétiques au même format :
