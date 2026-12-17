@@ -70,7 +70,8 @@ pip install -e .
 
 ### 1. Récupérer les données
 
-Il faut un token Kaggle dans `%USERPROFILE%\.kaggle\kaggle.json` (Kaggle > Settings > API > Create New Token).
+Il faut s'authentifier auprès de Kaggle une fois : `kaggle auth login` (connexion dans le navigateur), ou un token
+généré sur https://www.kaggle.com/settings/api et placé dans la variable `KAGGLE_API_TOKEN`.
 
 ```powershell
 python -m fraud_detection.data.download   # télécharge data/raw/Base.csv
